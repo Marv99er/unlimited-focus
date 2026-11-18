@@ -1,4 +1,4 @@
-const VERSION = 'uf-v2';
+const VERSION = 'uf-v3';
 const SHELL = [
   './',
   './index.html',

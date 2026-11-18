@@ -44,6 +44,17 @@
     };
   }
 
+  // Offene To-Dos des letzten Eintrags wandern in den neuen Tag; erledigte bleiben zurueck.
+  function carryTodos(prevDay, day) {
+    if (!prevDay || !Array.isArray(prevDay.todos)) return day;
+    var open = prevDay.todos.filter(function (t) { return t && !t.done && String(t.text || '').trim(); });
+    open.forEach(function (t, i) {
+      var item = { text: t.text, done: false };
+      if (i < day.todos.length) day.todos[i] = item; else day.todos.push(item);
+    });
+    return day;
+  }
+
   // Manifestieren ist freier Text; fruehe Testversionen speicherten 3 Zeilen als Array.
   function manifestText(day) {
     var m = day && day.manifest;
@@ -79,7 +90,7 @@
     DAY_START_HOUR: DAY_START_HOUR, CYCLE_LENGTH: CYCLE_LENGTH,
     monthOf: monthOf, addMonths: addMonths,
     logicalDate: logicalDate, addDays: addDays, diffDays: diffDays,
-    emptyDay: emptyDay, manifestText: manifestText, dayCounts: dayCounts, computeStreak: computeStreak, cycleInfo: cycleInfo
+    emptyDay: emptyDay, carryTodos: carryTodos, manifestText: manifestText, dayCounts: dayCounts, computeStreak: computeStreak, cycleInfo: cycleInfo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Streak = api;

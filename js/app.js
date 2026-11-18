@@ -564,7 +564,11 @@
   // Tageswechsel um 04:00 erkennen, wenn die App im Hintergrund war.
   function checkDayRollover() {
     var now = S.logicalDate();
-    if (now !== state.today) { load().then(route); }
+    if (now !== state.today) {
+      // Noch ausstehende Aenderungen vom alten Tag zuerst speichern, damit nichts verloren geht.
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; persist(); }
+      load().then(route);
+    }
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayRollover(); });
 
@@ -587,7 +591,15 @@
       }
       state.counted = new Set(r[3].filter(S.dayCounts).map(function (x) { return x.date; }));
       var today = r[3].filter(function (x) { return x.date === state.today; })[0];
-      state.day = today || S.emptyDay(state.today, state.meta.habit);
+      if (today) {
+        state.day = today;
+      } else {
+        // Neuer Tag: offene To-Dos vom letzten Eintrag uebernehmen. Gespeichert wird erst,
+        // wenn heute etwas bearbeitet wird, damit der Tag nicht von selbst fuer die Serie zaehlt.
+        var prev = r[3].filter(function (x) { return x.date < state.today; })
+          .sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+        state.day = S.carryTodos(prev, S.emptyDay(state.today, state.meta.habit));
+      }
       if (!state.day.habit) state.day.habit = state.meta.habit;
       state.day.manifest = S.manifestText(state.day);
       return getReview(prevKey());
