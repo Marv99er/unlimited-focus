@@ -1,4 +1,4 @@
-const VERSION = 'uf-v3';
+const VERSION = 'uf-v4';
 const SHELL = [
   './',
   './index.html',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       caches.open(VERSION).then(async (cache) => {
         const hit = await cache.match(req);
-        const net = fetch(req).then((res) => { cache.put(req, res.clone()); return res; }).catch(() => hit);
+        const net = fetch(req).then((res) => { if (res.ok || res.type === 'opaque') cache.put(req, res.clone()); return res; }).catch(() => hit);
         return hit || net;
       })
     );
@@ -49,8 +49,11 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(req)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(req, copy));
+        // Nur erfolgreiche Antworten cachen, sonst überschreibt ein 404/500 die gute Offline-Kopie
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(req, copy));
+        }
         return res;
       })
       .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))

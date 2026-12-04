@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- GitHub Pages erlaubt keine eigenen Header, darum CSP als Meta-Tag (frame-ancestors wirkt hier nicht).
+     'unsafe-inline' nur für style: die Ansichten setzen style-Attribute. Skripte bleiben streng auf 'self'. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Unlimited Focus</title>
 <meta name="theme-color" content="#0b0b0b">
 <meta name="description" content="Dein tägliches Journal für Klarheit und Fokus.">
