@@ -16,6 +16,7 @@
       d.todos = raw.todos.map(function (t) { return { text: str(t && t.text), done: !!(t && t.done) }; });
       while (d.todos.length < 4) d.todos.push({ text: '', done: false });
     }
+    if (Array.isArray(raw.tomorrow)) d.tomorrow = raw.tomorrow.map(str);
     d.good = str(raw.good);
     d.better = str(raw.better);
     d.manifest = root.Streak.manifestText(raw);

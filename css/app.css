@@ -117,6 +117,12 @@ textarea.field { min-height: 70px; line-height: 1.5; }
   background: transparent; border: 0; color: var(--mut); font-size: 22px; line-height: 1; cursor: pointer;
 }
 
+/* Für morgen: ruhiger als "Heute wichtig" */
+.plan { margin-top: 12px; padding: 14px 16px 4px; }
+.plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.plan-head h2 { margin: 0; font-family: var(--hf); font-weight: 500; font-size: 18px; }
+.plan-head span { color: var(--mut); font-size: 12px; }
+
 /* Manifestieren: zweiter Hoehepunkt der Seite, ruhiger als "Heute wichtig" */
 .manifest {
   margin-top: 26px; padding: 16px 16px 8px;

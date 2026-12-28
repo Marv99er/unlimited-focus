@@ -35,6 +35,7 @@
       date: date,
       gratitude: ['', '', ''],
       todos: [0, 1, 2, 3].map(function () { return { text: '', done: false }; }),
+      tomorrow: [], // Texte, die beim Tageswechsel zu To-Dos werden
       good: '',
       better: '',
       manifest: '',
@@ -44,11 +45,13 @@
     };
   }
 
-  // Offene To-Dos des letzten Eintrags wandern in den neuen Tag; erledigte bleiben zurueck.
+  // Offene To-Dos des letzten Eintrags wandern in den neuen Tag, danach die fuer morgen
+  // geplanten; erledigte bleiben zurueck.
   function carryTodos(prevDay, day) {
-    if (!prevDay || !Array.isArray(prevDay.todos)) return day;
-    var open = prevDay.todos.filter(function (t) { return t && !t.done && String(t.text || '').trim(); });
-    open.forEach(function (t, i) {
+    if (!prevDay) return day;
+    var open = (prevDay.todos || []).filter(function (t) { return t && !t.done && String(t.text || '').trim(); });
+    var planned = (prevDay.tomorrow || []).filter(function (t) { return t.trim(); }).map(function (t) { return { text: t }; });
+    open.concat(planned).forEach(function (t, i) {
       var item = { text: t.text, done: false };
       if (i < day.todos.length) day.todos[i] = item; else day.todos.push(item);
     });
@@ -67,6 +70,7 @@
     if (!day) return false;
     return day.gratitude.some(function (t) { return t.trim(); }) ||
       day.todos.some(function (t) { return t.text.trim() || t.done; }) ||
+      (day.tomorrow || []).some(function (t) { return t.trim(); }) ||
       !!day.good.trim() || !!day.better.trim() || !!day.habitDone ||
       !!manifestText(day).trim();
   }

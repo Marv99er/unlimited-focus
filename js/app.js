@@ -48,8 +48,8 @@
     return 'Guten Abend';
   }
 
-  function dateLabel() {
-    var d = new Date(state.today + 'T12:00:00');
+  function dateLabel(date) {
+    var d = new Date((date || state.today) + 'T12:00:00');
     return d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
   }
 
@@ -96,6 +96,25 @@
     }
   }
 
+  // Aufgaben fuer morgen: nur Text, abgehakt wird erst am naechsten Tag.
+  function planRows() {
+    if (!state.day.tomorrow.length) state.day.tomorrow.push('');
+    return state.day.tomorrow.map(function (t, i) {
+      return '<div class="todo">' +
+        '<input class="field" type="text" data-plan-text="' + i + '" value="' + esc(t) + '" placeholder="' + (i === 0 ? 'Was steht morgen an?' : 'Noch etwas') + '" aria-label="Aufgabe ' + (i + 1) + ' für morgen">' +
+        '<button type="button" class="todo-del" data-plan-del="' + i + '" aria-label="Aufgabe ' + (i + 1) + ' für morgen entfernen">×</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderPlanList(focusLast) {
+    document.getElementById('planList').innerHTML = planRows();
+    if (focusLast) {
+      var inputs = document.querySelectorAll('[data-plan-text]');
+      inputs[inputs.length - 1].focus();
+    }
+  }
+
   function renderHeute() {
     var d = state.day;
     var cyc = S.cycleInfo(state.meta.cycleStart, state.today);
@@ -120,6 +139,11 @@
         '<p class="focus-sub">Was muss heute passieren?</p>' +
         '<div class="focus-list" id="focusList">' + todos + '</div>' +
         '<button type="button" class="todo-add" id="todoAdd">+ Weitere Aufgabe</button>' +
+      '</section>' +
+      '<section class="card plan" aria-labelledby="planTitle">' +
+        '<div class="plan-head"><h2 id="planTitle">Für morgen</h2><span>' + esc(dateLabel(S.addDays(state.today, 1))) + '</span></div>' +
+        '<div id="planList">' + planRows() + '</div>' +
+        '<button type="button" class="todo-add" id="planAdd">+ Weitere Aufgabe</button>' +
       '</section>' +
       '<p class="q">Dankbar für</p>' +
       '<div class="card">' + grat + '</div>' +
@@ -501,6 +525,7 @@
     if (t.id === 'obHabit' || t.id === 'obGoal') return;
     if (t.dataset.grat !== undefined) d.gratitude[+t.dataset.grat] = t.value;
     else if (t.dataset.todoText !== undefined) { d.todos[+t.dataset.todoText].text = t.value; renderFocus(); }
+    else if (t.dataset.planText !== undefined) d.tomorrow[+t.dataset.planText] = t.value;
     else if (t.hasAttribute('data-good')) d.good = t.value;
     else if (t.hasAttribute('data-better')) d.better = t.value;
     else if (t.hasAttribute('data-man')) { d.manifest = t.value; growManifest(); }
@@ -542,6 +567,14 @@
     } else if (e.target.dataset.todoDel !== undefined) {
       d.todos.splice(+e.target.dataset.todoDel, 1);
       renderTodoList(false);
+      clearTimeout(saveTimer);
+      persist();
+    } else if (e.target.id === 'planAdd') {
+      d.tomorrow.push('');
+      renderPlanList(true);
+    } else if (e.target.dataset.planDel !== undefined) {
+      d.tomorrow.splice(+e.target.dataset.planDel, 1);
+      renderPlanList(false);
       clearTimeout(saveTimer);
       persist();
     }
@@ -594,13 +627,14 @@
       if (today) {
         state.day = today;
       } else {
-        // Neuer Tag: offene To-Dos vom letzten Eintrag uebernehmen. Gespeichert wird erst,
+        // Neuer Tag: offene und fuer morgen geplante To-Dos vom letzten Eintrag uebernehmen. Gespeichert wird erst,
         // wenn heute etwas bearbeitet wird, damit der Tag nicht von selbst fuer die Serie zaehlt.
         var prev = r[3].filter(function (x) { return x.date < state.today; })
           .sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
         state.day = S.carryTodos(prev, S.emptyDay(state.today, state.meta.habit));
       }
       if (!state.day.habit) state.day.habit = state.meta.habit;
+      if (!state.day.tomorrow) state.day.tomorrow = []; // Eintraege aus aelteren App-Versionen
       state.day.manifest = S.manifestText(state.day);
       return getReview(prevKey());
     });
